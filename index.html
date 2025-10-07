@@ -18,33 +18,7 @@
     <!-- AOS (Animate On Scroll) Library -->
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <!-- Firebase SDKs -->
-    <script type="module">
-        // Import Firebase modules
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // Expose Firebase functions to the global scope for script.js
-        // This is necessary because script.js is loaded with 'defer' and not as a module.
-        // In a more complex app, you might use modules throughout or a bundler.
-        window.firebase = {
-            initializeApp,
-            getAuth,
-            signInAnonymously,
-            signInWithCustomToken,
-            createUserWithEmailAndPassword,
-            signInWithEmailAndPassword,
-            signOut,
-            onAuthStateChanged,
-            getFirestore,
-            doc,
-            getDoc,
-            setDoc,
-            onSnapshot,
-            collection
-        };
-    </script>
+    
     <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css">
 </head>
@@ -67,33 +41,7 @@
             </div>
         </div>
 
-        <!-- Animated Character Container (Chatbot Trigger) -->
-        <div id="animated-character-container" class="hidden">
-            <!-- UPDATED Lottie animation URL -->
-            <lottie-player id="animated-character" src="https://lottie.host/100e471d-556b-439f-a8c6-6b22b10214a1/zK521G2Gk1.json" background="transparent" speed="1" loop autoplay></lottie-player>
-        </div>
-
-        <!-- AI Chatbot Modal -->
-        <div id="chatbot-modal" class="chatbot-modal hidden">
-            <div class="chatbot-content">
-                <div class="chatbot-header">
-                    <h3 class="text-xl font-bold text-primary">AI Assistant</h3>
-                    <button class="chatbot-close-button" id="chatbot-close-button">&times;</button>
-                </div>
-                <div class="chatbot-messages" id="chatbot-messages">
-                    <!-- Chat messages will be appended here -->
-                    <div class="message from-ai">Hello! I'm your AI Resume Assistant. How can I help you build a better resume today?</div>
-                </div>
-                <div class="chatbot-input">
-                    <input type="text" id="chatbot-input-field" placeholder="Ask me anything about resumes..." class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
-                    <button id="chatbot-send-button" class="bg-primary text-white p-2 rounded-md ml-2 hover:bg-secondary-color transition duration-200">
-                        <i class="fas fa-paper-plane"></i>
-                    </button>
-                </div>
-                <div class="loading-spinner hidden" id="chatbot-loading-spinner"></div>
-            </div>
-        </div>
-
+        
         <!-- Login/Signup Modal -->
         <div id="auth-modal" class="auth-modal hidden">
             <div class="auth-content">

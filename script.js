@@ -1,237 +1,239 @@
-// Initialize AOS
-AOS.init({
-    duration: 1000,
-    once: true,
-    mirror: false,
+// ============================================
+// RESUME BUILDER - MAIN JAVASCRIPT
+// ============================================
+
+// Wait for Firebase to be available
+function waitForFirebase(callback) {
+    if (window.firebase) {
+        callback();
+    } else {
+        setTimeout(() => waitForFirebase(callback), 100);
+    }
+}
+
+// ============================================
+// FIREBASE CONFIGURATION & INITIALIZATION
+// ============================================
+let firebaseApp, auth, db;
+
+waitForFirebase(() => {
+    // Firebase configuration
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_AUTH_DOMAIN",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_STORAGE_BUCKET",
+        messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+        appId: "YOUR_APP_ID"
+    };
+
+    // Initialize Firebase
+    try {
+        firebaseApp = window.firebase.initializeApp(firebaseConfig);
+        auth = window.firebase.getAuth(firebaseApp);
+        db = window.firebase.getFirestore(firebaseApp);
+        console.log("Firebase initialized successfully");
+        initializeAuth();
+    } catch (error) {
+        console.error("Firebase initialization error:", error);
+    }
 });
 
-// --- Global Variables and Constants ---
-const app = document.getElementById('app');
-const landingPage = document.getElementById('landing-page');
-const resumeApp = document.getElementById('resume-app');
-const getStartedBtn = document.getElementById('get-started-btn');
-const getStartedBtnBottom = document.getElementById('get-started-btn-bottom');
-const learnMoreBtn = document.getElementById('learn-more-btn');
-const appLogo = document.getElementById('app-logo');
-
-const themeToggle = document.getElementById('theme-toggle');
-const colorPalette = document.getElementById('color-palette');
-const colorButtons = colorPalette.querySelectorAll('button');
-
-const formSteps = document.querySelectorAll('.form-step');
-const stepIndicators = document.querySelectorAll('[data-step-indicator]');
-const prevStepBtn = document.getElementById('prev-step');
-const nextStepBtn = document.getElementById('next-step');
+// ============================================
+// GLOBAL VARIABLES
+// ============================================
 let currentStep = 0;
-
-const resumeForm = document.getElementById('resume-form');
-const resumePreview = document.getElementById('resume-preview');
-const resumePreviewContent = document.getElementById('resume-preview-content');
-
-const addEducationBtn = document.getElementById('add-education');
-const educationEntries = document.getElementById('education-entries');
-const addExperienceBtn = document.getElementById('add-experience');
-
-const downloadPdfBtn = document.getElementById('download-pdf');
-const exportJsonBtn = document.getElementById('export-json');
-const importJsonInput = document.getElementById('import-json-input');
-
-const aiSuggestSummaryBtn = document.getElementById('ai-suggest-summary');
-const aiLoadingSpinner = document.getElementById('ai-loading-spinner');
-const summaryTextarea = document.getElementById('summary');
-
-const completenessScore = document.getElementById('completeness-score');
-const keywordDensity = document.getElementById('keyword-density');
-const overallScore = document.getElementById('overall-score');
-
-const templateSelect = document.getElementById('template-select');
-
-const hamburgerMenu = document.getElementById('hamburger-menu');
-const mobileNav = document.getElementById('mobile-nav');
-const mobileNavButtons = mobileNav.querySelectorAll('button[data-step]');
-const mobileImportJsonBtn = document.getElementById('mobile-import-json');
-const mobileExportJsonBtn = document.getElementById('mobile-export-json');
-const mobileDownloadPdfBtn = document.getElementById('mobile-download-pdf');
-
-const animatedCharacterContainer = document.getElementById('animated-character-container');
-const animatedCharacter = document.getElementById('animated-character');
-
-const messageBox = document.getElementById('message-box');
-const messageOverlay = document.getElementById('message-overlay');
-const messageContent = document.getElementById('message-content');
-const messageBoxOkButton = document.getElementById('message-box-ok-button');
-
-const tutorialOverlay = document.getElementById('tutorial-overlay');
-const tutorialModal = tutorialOverlay.querySelector('.tutorial-modal');
-const tutorialTitle = document.getElementById('tutorial-title');
-const tutorialText = document.getElementById('tutorial-text');
-const tutorialNextButton = document.getElementById('tutorial-next-button');
-const tutorialCloseButton = document.getElementById('tutorial-close-button');
-let tutorialStep = 0;
-
-const statResumes = document.getElementById('stat-resumes');
-const statUsers = document.getElementById('stat-users');
-const statFeatures = document.getElementById('stat-features');
-
-const chatbotModal = document.getElementById('chatbot-modal');
-const chatbotCloseButton = document.getElementById('chatbot-close-button');
-const chatbotMessages = document.getElementById('chatbot-messages');
-const chatbotInputField = document.getElementById('chatbot-input-field');
-const chatbotSendButton = document.getElementById('chatbot-send-button');
-const chatbotLoadingSpinner = document.getElementById('chatbot-loading-spinner');
-
-const authModal = document.getElementById('auth-modal');
-const authCloseButton = document.getElementById('auth-close-button');
-const authTitle = document.getElementById('auth-title');
-const loginForm = document.getElementById('login-form');
-const signupForm = document.getElementById('signup-form');
-const showSignupBtn = document.getElementById('show-signup');
-const showLoginBtn = document.getElementById('show-login');
-const authButton = document.getElementById('auth-button');
-const logoutButton = document.getElementById('logout-button');
-const userDisplay = document.getElementById('user-display');
-
-// Firebase variables (will be initialized after SDKs are loaded)
-// These are declared globally so they can be accessed throughout the script.
-let firebaseApp;
-let auth;
-let db;
-let currentUserId = null;
-let isAuthReady = false; // Flag to indicate if Firebase Auth is initialized and user state is known
-
-// IMPORTANT: YOUR FIREBASE CONFIG MUST BE DECLARED GLOBALLY HERE
-// This is the ONLY place firebaseConfig should be defined.
-// Replace all "YOUR_..." placeholders with your actual values from Firebase Console.
-const firebaseConfig = {
-    apiKey: "AIzaSyDKxl87_qmUKSgl4xKPAyAqMZ2no8qbSpU", // Replace with your actual Firebase API Key
-    authDomain: "myresumebuilder-efcb9.firebaseapp.com", // Replace with your actual Auth Domain
-    projectId: "myresumebuilder-efcb9", // Replace with your actual Project ID
-    storageBucket: "myresumebuilder-efcb9.firebasestorage.app", // Replace with your actual Storage Bucket
-    messagingSenderId: "1065439564402", // Replace with your actual Messaging Sender ID
-    appId: "1:1065439564402:web:84bd7e16269ba7f61a28eb", // Replace with your actual App ID
-    measurementId: "G-ZBDT1DJ755" // Replace with your actual Measurement ID (optional)
-};
-
-
-// --- Resume Data Structure ---
 let resumeData = {
-    personal: {
-        name: '',
-        email: '',
-        phone: '',
-        linkedin: '',
-        address: ''
-    },
+    personal: {},
     education: [],
     experience: [],
     skills: '',
-    summary: '',
-    template: 'classic'
+    summary: ''
 };
+let currentUser = null;
 
-// --- Theme Definitions ---
-const THEMES = {
-    'indigo': { primary: '#4F46E5', secondary: '#6366F1', accent: '#EC4899' },
-    'blue': { primary: '#3B82F6', secondary: '#60A5FA', accent: '#EF4444' },
-    'green': { primary: '#22C55E', secondary: '#4ADE80', accent: '#FACC15' },
-    'purple': { primary: '#9333EA', secondary: '#A855F7', accent: '#EC4899' },
-    'pink': { primary: '#EC4899', secondary: '#F472B6', accent: '#8B5CF6' },
-    'red': { primary: '#EF4444', secondary: '#F87171', accent: '#FACC15' },
-    'yellow': { primary: '#EAB308', secondary: '#FDE047', accent: '#EF4444' },
-    'orange': { primary: '#F97316', secondary: '#FB923C', accent: '#22C55E' },
-    'teal': { primary: '#14B8A6', secondary: '#2DD4BF', accent: '#FACC15' },
-    'cyan': { primary: '#06B6D4', secondary: '#22D3EE', accent: '#EF4444' }
-};
+// ============================================
+// INITIALIZATION
+// ============================================
+document.addEventListener('DOMContentLoaded', () => {
+    initializeApp();
+    initializeEventListeners();
+    initializeAnimations();
+    loadFromStorage();
+    updatePreview();
+});
 
-// --- Utility Functions ---
-function showMessageBox(message) {
-    messageContent.textContent = message;
-    messageBox.style.display = 'block';
-    messageOverlay.style.display = 'block';
+function initializeApp() {
+    // Show landing page by default
+    showLandingPage();
+    
+    // Initialize theme
+    initializeTheme();
+    
+    // Check for tutorial
+    if (!sessionStorage.getItem('tutorialShown')) {
+        showTutorial();
+    }
+    
+    // Animate statistics
+    animateStatistics();
 }
 
-function hideMessageBox() {
-    messageBox.style.display = 'none';
-    messageOverlay.style.display = 'none';
+// ============================================
+// LANDING PAGE & NAVIGATION
+// ============================================
+function showLandingPage() {
+    document.getElementById('landing-page').classList.remove('hidden');
+    document.getElementById('resume-app').classList.add('hidden');
 }
 
-// --- Theme Management ---
-function applyTheme(themeName) {
-    const theme = THEMES[themeName];
-    if (theme) {
-        document.documentElement.style.setProperty('--primary-color', theme.primary);
-        document.documentElement.style.setProperty('--secondary-color', theme.secondary);
-        document.documentElement.style.setProperty('--accent-color', theme.accent);
-        localStorage.setItem('selectedTheme', themeName);
-        // Re-render preview to apply new theme colors to resume content
+function showResumeApp() {
+    document.getElementById('landing-page').classList.add('hidden');
+    document.getElementById('resume-app').classList.remove('hidden');
+    document.getElementById('animated-character-container').classList.remove('hidden');
+}
+
+// ============================================
+// EVENT LISTENERS
+// ============================================
+function initializeEventListeners() {
+    // Landing page buttons
+    document.getElementById('get-started-btn')?.addEventListener('click', showResumeApp);
+    document.getElementById('get-started-btn-bottom')?.addEventListener('click', showResumeApp);
+    document.getElementById('learn-more-btn')?.addEventListener('click', () => {
+        document.getElementById('about-section').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // Navigation buttons
+    document.getElementById('next-step')?.addEventListener('click', nextStep);
+    document.getElementById('prev-step')?.addEventListener('click', prevStep);
+
+    // Form navigation from header
+    document.querySelectorAll('[data-step]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const step = parseInt(e.target.getAttribute('data-step'));
+            goToStep(step);
+        });
+    });
+
+    // Add education/experience buttons
+    document.getElementById('add-education')?.addEventListener('click', addEducationEntry);
+    document.getElementById('add-experience')?.addEventListener('click', addExperienceEntry);
+
+    // Export/Import buttons
+    document.getElementById('download-pdf')?.addEventListener('click', downloadPDF);
+    document.getElementById('export-json')?.addEventListener('click', exportJSON);
+    document.getElementById('import-json-input')?.addEventListener('change', importJSON);
+    
+    // Mobile export/import
+    document.getElementById('mobile-download-pdf')?.addEventListener('click', downloadPDF);
+    document.getElementById('mobile-export-json')?.addEventListener('click', exportJSON);
+    document.getElementById('mobile-import-json')?.addEventListener('click', () => {
+        document.getElementById('mobile-import-json-input').click();
+    });
+    document.getElementById('mobile-import-json-input')?.addEventListener('change', importJSON);
+
+    // Theme toggle
+    document.getElementById('theme-toggle')?.addEventListener('click', toggleTheme);
+
+    // Color palette
+    document.querySelectorAll('[data-theme]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const theme = e.target.getAttribute('data-theme');
+            changeColorTheme(theme);
+        });
+    });
+
+    // Template selector
+    document.getElementById('template-select')?.addEventListener('change', updatePreview);
+
+    // AI suggestion
+    document.getElementById('ai-suggest-summary')?.addEventListener('click', generateAISummary);
+
+    // Hamburger menu
+    document.getElementById('hamburger-menu')?.addEventListener('click', toggleMobileMenu);
+
+    // Form inputs - auto-save
+    document.getElementById('resume-form')?.addEventListener('input', debounce(() => {
+        saveFormData();
         updatePreview();
-    }
-}
+        updateAnalytics();
+    }, 500));
 
-function toggleDarkMode() {
-    if (document.documentElement.classList.contains('dark-mode')) {
-        document.documentElement.classList.remove('dark-mode');
-        localStorage.setItem('darkMode', 'false');
-    } else {
-        document.documentElement.classList.add('dark-mode');
-        localStorage.setItem('darkMode', 'true');
-    }
-}
+    // Auth buttons
+    document.getElementById('auth-button')?.addEventListener('click', showAuthModal);
+    document.getElementById('auth-close-button')?.addEventListener('click', hideAuthModal);
+    document.getElementById('logout-button')?.addEventListener('click', handleLogout);
+    document.getElementById('show-signup')?.addEventListener('click', showSignupForm);
+    document.getElementById('show-login')?.addEventListener('click', showLoginForm);
+    document.getElementById('login-form')?.addEventListener('submit', handleLogin);
+    document.getElementById('signup-form')?.addEventListener('submit', handleSignup);
 
-function initializeTheme() {
-    // Check for system preference
-    const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const savedDarkMode = localStorage.getItem('darkMode');
+    // Tutorial
+    document.getElementById('tutorial-close-button')?.addEventListener('click', closeTutorial);
+    document.getElementById('tutorial-next-button')?.addEventListener('click', nextTutorialStep);
 
-    if (savedDarkMode === 'true' || (savedDarkMode === null && prefersDarkMode)) {
-        document.documentElement.classList.add('dark-mode');
-    } else {
-        document.documentElement.classList.remove('dark-mode');
-    }
+    // Chatbot
+    document.getElementById('animated-character-container')?.addEventListener('click', showChatbot);
+    document.getElementById('chatbot-close-button')?.addEventListener('click', hideChatbot);
+    document.getElementById('chatbot-send-button')?.addEventListener('click', sendChatMessage);
+    document.getElementById('chatbot-input-field')?.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendChatMessage();
+    });
 
-    // Apply saved color theme
-    const savedTheme = localStorage.getItem('selectedTheme') || 'indigo'; // Default to indigo
-    applyTheme(savedTheme);
-}
+    // Message box
+    document.getElementById('message-box-ok-button')?.addEventListener('click', hideMessageBox);
+    document.getElementById('message-overlay')?.addEventListener('click', hideMessageBox);
 
-// --- Landing Page Animations ---
-function animateNumbers() {
-    const duration = 2000; // milliseconds
-    const start = performance.now();
-
-    function animate(currentTime) {
-        const elapsed = currentTime - start;
-        const progress = Math.min(elapsed / duration, 1);
-
-        statResumes.textContent = `${Math.floor(progress * 1500)}+`;
-        statUsers.textContent = `${Math.floor(progress * 800)}+`;
-        statFeatures.textContent = `${Math.floor(progress * 10)}+`;
-
-        if (progress < 1) {
-            requestAnimationFrame(animate);
-        }
-    }
-    requestAnimationFrame(animate);
-}
-
-// --- Multi-Step Form Logic ---
-function showStep(step) {
-    formSteps.forEach((s, index) => {
-        s.classList.add('hidden');
-        if (index === step) {
-            s.classList.remove('hidden');
+    // Logo click
+    document.getElementById('app-logo')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (confirm('Return to landing page? Unsaved changes will be kept.')) {
+            showLandingPage();
         }
     });
-    updateProgressIndicator(step);
-    updateNavigationButtons(step);
-    currentStep = step;
-    // Scroll to top of form when changing step
-    resumeForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function updateProgressIndicator(step) {
-    stepIndicators.forEach((indicator, index) => {
-        if (index <= step) {
+// ============================================
+// MULTI-STEP FORM NAVIGATION
+// ============================================
+function nextStep() {
+    if (validateCurrentStep()) {
+        if (currentStep < 4) {
+            currentStep++;
+            updateFormDisplay();
+            saveFormData();
+        }
+    }
+}
+
+function prevStep() {
+    if (currentStep > 0) {
+        currentStep--;
+        updateFormDisplay();
+    }
+}
+
+function goToStep(step) {
+    if (step >= 0 && step <= 4) {
+        currentStep = step;
+        updateFormDisplay();
+    }
+}
+
+function updateFormDisplay() {
+    // Hide all steps
+    document.querySelectorAll('.form-step').forEach(step => {
+        step.classList.add('hidden');
+    });
+
+    // Show current step
+    const steps = ['personal', 'education', 'experience', 'skills-summary', 'preview-export'];
+    document.getElementById(`step-${steps[currentStep]}`).classList.remove('hidden');
+
+    // Update progress indicators
+    document.querySelectorAll('[data-step-indicator]').forEach((indicator, index) => {
+        if (index <= currentStep) {
             indicator.classList.remove('bg-gray-400');
             indicator.classList.add('bg-primary');
         } else {
@@ -239,1054 +241,1339 @@ function updateProgressIndicator(step) {
             indicator.classList.add('bg-gray-400');
         }
     });
-}
 
-function updateNavigationButtons(step) {
-    prevStepBtn.classList.toggle('hidden', step === 0);
-    nextStepBtn.classList.toggle('hidden', step === formSteps.length - 1);
-    if (step === formSteps.length - 1) {
-        // For the last step, we might want a "Finish" or "Download" button
-        // but the current UI already has download/export buttons on this step.
-        // So, just hide next button.
+    // Update navigation buttons
+    const prevBtn = document.getElementById('prev-step');
+    const nextBtn = document.getElementById('next-step');
+    
+    if (currentStep === 0) {
+        prevBtn.classList.add('hidden');
+    } else {
+        prevBtn.classList.remove('hidden');
     }
+
+    if (currentStep === 4) {
+        nextBtn.classList.add('hidden');
+    } else {
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = 'Next';
+    }
+
+    // Scroll to top of form
+    document.querySelector('.w-full.md\\:w-1\\/2.p-6').scrollTop = 0;
+
+    // Close mobile menu if open
+    document.getElementById('mobile-nav')?.classList.add('hidden');
 }
 
-function goToNextStep() {
-    // Basic validation for current step before moving on
-    const currentFormSection = formSteps[currentStep];
-    const requiredInputs = currentFormSection.querySelectorAll('[required]');
-    let allValid = true;
+function validateCurrentStep() {
+    const steps = ['personal', 'education', 'experience', 'skills-summary', 'preview-export'];
+    const currentStepId = `step-${steps[currentStep]}`;
+    const currentStepElement = document.getElementById(currentStepId);
+    
+    const requiredInputs = currentStepElement.querySelectorAll('[required]');
+    let isValid = true;
+
     requiredInputs.forEach(input => {
         if (!input.value.trim()) {
-            input.classList.add('border-red-500', 'ring-red-500');
-            allValid = false;
+            input.classList.add('border-red-500');
+            isValid = false;
         } else {
-            input.classList.remove('border-red-500', 'ring-red-500');
+            input.classList.remove('border-red-500');
         }
     });
 
-    if (!allValid) {
-        showMessageBox('Please fill in all required fields before proceeding.');
-        return;
+    if (!isValid) {
+        showMessage('Please fill in all required fields marked with *');
     }
 
-    if (currentStep < formSteps.length - 1) {
-        currentStep++;
-        showStep(currentStep);
-    }
+    return isValid;
 }
 
-function goToPrevStep() {
-    if (currentStep > 0) {
-        currentStep--;
-        showStep(currentStep);
-    }
-}
-
-// --- Dynamic Form Fields (Education & Experience) ---
-function createEducationEntry(edu = {}) {
-    const id = `edu-${Date.now()}`;
-    const div = document.createElement('div');
-    div.className = 'bg-input-bg-color p-4 rounded-md mb-4 border border-border-color relative';
-    div.innerHTML = `
-        <button type="button" class="remove-entry absolute top-2 right-2 text-red-500 hover:text-red-700 text-xl" data-id="${id}">&times;</button>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+// ============================================
+// DYNAMIC FORM ENTRIES
+// ============================================
+function addEducationEntry() {
+    const container = document.getElementById('education-entries');
+    const index = container.children.length;
+    
+    const entry = document.createElement('div');
+    entry.className = 'education-entry p-4 mb-4 border border-border-color rounded-md bg-input-bg-color';
+    entry.innerHTML = `
+        <div class="flex justify-between items-center mb-3">
+            <h4 class="font-semibold text-primary">Education ${index + 1}</h4>
+            <button type="button" class="remove-education text-red-500 hover:text-red-700" data-index="${index}">
+                <i class="fas fa-trash"></i>
+            </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-                <label for="${id}-degree" class="block text-sm font-medium text-text-color mb-1">Degree/Qualification</label>
-                <input type="text" id="${id}-degree" name="degree" value="${edu.degree || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
+                <label class="block text-sm font-medium text-text-color mb-1">Degree</label>
+                <input type="text" class="education-degree w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary" placeholder="e.g., Bachelor of Science">
             </div>
             <div>
-                <label for="${id}-major" class="block text-sm font-medium text-text-color mb-1">Major/Field of Study</label>
-                <input type="text" id="${id}-major" name="major" value="${edu.major || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
+                <label class="block text-sm font-medium text-text-color mb-1">Institution</label>
+                <input type="text" class="education-institution w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary" placeholder="e.g., University Name">
             </div>
             <div>
-                <label for="${id}-university" class="block text-sm font-medium text-text-color mb-1">University/Institution</label>
-                <input type="text" id="${id}-university" name="university" value="${edu.university || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
+                <label class="block text-sm font-medium text-text-color mb-1">Start Date</label>
+                <input type="month" class="education-start w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
             </div>
             <div>
-                <label for="${id}-location" class="block text-sm font-medium text-text-color mb-1">Location</label>
-                <input type="text" id="${id}-location" name="location" value="${edu.location || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
+                <label class="block text-sm font-medium text-text-color mb-1">End Date</label>
+                <input type="month" class="education-end w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
             </div>
-            <div>
-                <label for="${id}-start-date" class="block text-sm font-medium text-text-color mb-1">Start Date</label>
-                <input type="month" id="${id}-start-date" name="startDate" value="${edu.startDate || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
-            </div>
-            <div>
-                <label for="${id}-end-date" class="block text-sm font-medium text-text-color mb-1">End Date (or 'Present')</label>
-                <input type="month" id="${id}-end-date" name="endDate" value="${edu.endDate || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-text-color mb-1">Description</label>
+                <textarea class="education-description w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary" rows="2" placeholder="GPA, honors, relevant coursework..."></textarea>
             </div>
         </div>
     `;
-    educationEntries.appendChild(div);
-    div.querySelector('.remove-entry').addEventListener('click', () => {
-        div.remove();
-        updateResumeData();
-    });
-}
-
-function createExperienceEntry(exp = {}) {
-    const id = `exp-${Date.now()}`;
-    const div = document.createElement('div');
-    div.className = 'bg-input-bg-color p-4 rounded-md mb-4 border border-border-color relative';
-    div.innerHTML = `
-        <button type="button" class="remove-entry absolute top-2 right-2 text-red-500 hover:text-red-700 text-xl" data-id="${id}">&times;</button>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <div>
-                <label for="${id}-title" class="block text-sm font-medium text-text-color mb-1">Job Title</label>
-                <input type="text" id="${id}-title" name="title" value="${exp.title || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
-            </div>
-            <div>
-                <label for="${id}-company" class="block text-sm font-medium text-text-color mb-1">Company</label>
-                <input type="text" id="${id}-company" name="company" value="${exp.company || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
-            </div>
-            <div>
-                <label for="${id}-location" class="block text-sm font-medium text-text-color mb-1">Location</label>
-                <input type="text" id="${id}-location" name="location" value="${exp.location || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
-            </div>
-            <div>
-                <label for="${id}-start-date" class="block text-sm font-medium text-text-color mb-1">Start Date</label>
-                <input type="month" id="${id}-start-date" name="startDate" value="${exp.startDate || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
-            </div>
-            <div>
-                <label for="${id}-end-date" class="block text-sm font-medium text-text-color mb-1">End Date (or 'Present')</label>
-                <input type="month" id="${id}-end-date" name="endDate" value="${exp.endDate || ''}" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
-            </div>
-        </div>
-        <div>
-            <label for="${id}-description" class="block text-sm font-medium text-text-color mb-1">Responsibilities/Achievements (one per line)</label>
-            <textarea id="${id}-description" name="description" rows="4" class="w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">${exp.description || ''}</textarea>
-        </div>
-    `;
-    experienceEntries.appendChild(div);
-    div.querySelector('.remove-entry').addEventListener('click', () => {
-        div.remove();
-        updateResumeData();
-    });
-}
-
-// --- Data Management (Autosave, Import/Export) ---
-let autosaveTimeout;
-async function updateResumeData() {
-    clearTimeout(autosaveTimeout);
-    autosaveTimeout = setTimeout(async () => {
-        // Personal Details
-        resumeData.personal = {
-            name: document.getElementById('name').value,
-            email: document.getElementById('email').value,
-            phone: document.getElementById('phone').value,
-            linkedin: document.getElementById('linkedin').value,
-            address: document.getElementById('address').value
-        };
-
-        // Education
-        resumeData.education = Array.from(educationEntries.children).map(entry => ({
-            degree: entry.querySelector('[name="degree"]').value,
-            major: entry.querySelector('[name="major"]').value,
-            university: entry.querySelector('[name="university"]').value,
-            location: entry.querySelector('[name="location"]').value,
-            startDate: entry.querySelector('[name="startDate"]').value,
-            endDate: entry.querySelector('[name="endDate"]').value
-        }));
-
-        // Experience
-        resumeData.experience = Array.from(experienceEntries.children).map(entry => ({
-            title: entry.querySelector('[name="title"]').value,
-            company: entry.querySelector('[name="company"]').value,
-            location: entry.querySelector('[name="location"]').value,
-            startDate: entry.querySelector('[name="startDate"]').value,
-            endDate: entry.querySelector('[name="endDate"]').value,
-            description: entry.querySelector('[name="description"]').value
-        }));
-
-        // Skills and Summary
-        resumeData.skills = document.getElementById('skills').value;
-        resumeData.summary = document.getElementById('summary').value;
-
-        // Template
-        resumeData.template = templateSelect.value;
-
-        // Save to Firestore if authenticated
-        if (isAuthReady && currentUserId) {
-            try {
-                // Use the projectId from firebaseConfig for the app ID in Firestore paths
-                const appId = firebaseConfig.projectId;
-                const resumeDocRef = firebase.doc(db, `artifacts/${appId}/users/${currentUserId}/resumes/myResume`);
-                await firebase.setDoc(resumeDocRef, resumeData, { merge: true });
-                console.log("Resume data saved to Firestore!");
-            } catch (error) {
-                console.error("Error saving resume data to Firestore:", error);
-                showMessageBox("Error saving your data. Please check your connection.");
-            }
-        } else {
-            // Fallback to localStorage if not authenticated or auth not ready
-            localStorage.setItem('resumeData', JSON.stringify(resumeData));
-            console.log("Resume data saved to localStorage (not authenticated).");
-        }
-
+    
+    container.appendChild(entry);
+    
+    // Add remove listener
+    entry.querySelector('.remove-education').addEventListener('click', function() {
+        entry.remove();
+        saveFormData();
         updatePreview();
-        updateResumeAnalytics();
-    }, 500); // Debounce for 500ms
+    });
+    
+    // Add input listeners
+    entry.querySelectorAll('input, textarea').forEach(input => {
+        input.addEventListener('input', debounce(() => {
+            saveFormData();
+            updatePreview();
+        }, 500));
+    });
 }
 
-async function loadResumeData() {
-    let loadedData = null;
+function addExperienceEntry() {
+    const container = document.getElementById('experience-entries');
+    const index = container.children.length;
+    
+    const entry = document.createElement('div');
+    entry.className = 'experience-entry p-4 mb-4 border border-border-color rounded-md bg-input-bg-color';
+    entry.innerHTML = `
+        <div class="flex justify-between items-center mb-3">
+            <h4 class="font-semibold text-primary">Experience ${index + 1}</h4>
+            <button type="button" class="remove-experience text-red-500 hover:text-red-700" data-index="${index}">
+                <i class="fas fa-trash"></i>
+            </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+                <label class="block text-sm font-medium text-text-color mb-1">Job Title</label>
+                <input type="text" class="experience-title w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary" placeholder="e.g., Software Engineer">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-text-color mb-1">Company</label>
+                <input type="text" class="experience-company w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary" placeholder="e.g., Tech Corp">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-text-color mb-1">Start Date</label>
+                <input type="month" class="experience-start w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-text-color mb-1">End Date</label>
+                <input type="month" class="experience-end w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-text-color mb-1">Description</label>
+                <textarea class="experience-description w-full p-2 rounded-md border border-border-color focus:ring focus:ring-primary" rows="3" placeholder="Key responsibilities and achievements..."></textarea>
+            </div>
+        </div>
+    `;
+    
+    container.appendChild(entry);
+    
+    // Add remove listener
+    entry.querySelector('.remove-experience').addEventListener('click', function() {
+        entry.remove();
+        saveFormData();
+        updatePreview();
+    });
+    
+    // Add input listeners
+    entry.querySelectorAll('input, textarea').forEach(input => {
+        input.addEventListener('input', debounce(() => {
+            saveFormData();
+            updatePreview();
+        }, 500));
+    });
+}
 
-    if (isAuthReady && currentUserId) {
-        try {
-            // Use the projectId from firebaseConfig for the app ID in Firestore paths
-            const appId = firebaseConfig.projectId;
-            const resumeDocRef = firebase.doc(db, `artifacts/${appId}/users/${currentUserId}/resumes/myResume`);
-            const docSnap = await firebase.getDoc(resumeDocRef);
-            if (docSnap.exists()) {
-                loadedData = docSnap.data();
-                console.log("Resume data loaded from Firestore.");
-            } else {
-                console.log("No resume data found in Firestore for this user.");
-            }
-        } catch (error) {
-            console.error("Error loading resume data from Firestore:", error);
-            showMessageBox("Error loading your data from cloud. Using local data if available.");
-        }
+// ============================================
+// DATA MANAGEMENT
+// ============================================
+function saveFormData() {
+    // Personal details
+    resumeData.personal = {
+        name: document.getElementById('name')?.value || '',
+        email: document.getElementById('email')?.value || '',
+        phone: document.getElementById('phone')?.value || '',
+        linkedin: document.getElementById('linkedin')?.value || '',
+        address: document.getElementById('address')?.value || ''
+    };
+
+    // Education
+    resumeData.education = [];
+    document.querySelectorAll('.education-entry').forEach(entry => {
+        resumeData.education.push({
+            degree: entry.querySelector('.education-degree')?.value || '',
+            institution: entry.querySelector('.education-institution')?.value || '',
+            start: entry.querySelector('.education-start')?.value || '',
+            end: entry.querySelector('.education-end')?.value || '',
+            description: entry.querySelector('.education-description')?.value || ''
+        });
+    });
+
+    // Experience
+    resumeData.experience = [];
+    document.querySelectorAll('.experience-entry').forEach(entry => {
+        resumeData.experience.push({
+            title: entry.querySelector('.experience-title')?.value || '',
+            company: entry.querySelector('.experience-company')?.value || '',
+            start: entry.querySelector('.experience-start')?.value || '',
+            end: entry.querySelector('.experience-end')?.value || '',
+            description: entry.querySelector('.experience-description')?.value || ''
+        });
+    });
+
+    // Skills and Summary
+    resumeData.skills = document.getElementById('skills')?.value || '';
+    resumeData.summary = document.getElementById('summary')?.value || '';
+
+    // Save to memory (not localStorage as per requirements)
+    console.log('Resume data saved to memory');
+    
+    // If user is logged in, save to Firestore
+    if (currentUser && db) {
+        saveToFirestore();
     }
+}
 
-    // Fallback to localStorage if no data from Firestore or not authenticated
-    if (!loadedData) {
-        const savedData = localStorage.getItem('resumeData');
-        if (savedData) {
-            loadedData = JSON.parse(savedData);
-            console.log("Resume data loaded from localStorage.");
-        }
+function loadFromStorage() {
+    // Load from memory if available
+    if (resumeData.personal.name) {
+        loadFormData();
     }
+}
 
-    if (loadedData) {
-        resumeData = loadedData;
-        // Populate form fields
+function loadFormData() {
+    // Personal details
+    if (resumeData.personal) {
         document.getElementById('name').value = resumeData.personal.name || '';
         document.getElementById('email').value = resumeData.personal.email || '';
         document.getElementById('phone').value = resumeData.personal.phone || '';
         document.getElementById('linkedin').value = resumeData.personal.linkedin || '';
         document.getElementById('address').value = resumeData.personal.address || '';
-
-        // Clear existing dynamic entries and re-add
-        educationEntries.innerHTML = '';
-        resumeData.education.forEach(edu => createEducationEntry(edu));
-        if (resumeData.education.length === 0) createEducationEntry(); // Add at least one empty entry if none exist
-
-        experienceEntries.innerHTML = '';
-        resumeData.experience.forEach(exp => createExperienceEntry(exp));
-        if (resumeData.experience.length === 0) createExperienceEntry(); // Add at least one empty entry if none exist
-
-        document.getElementById('skills').value = resumeData.skills || '';
-        document.getElementById('summary').value = resumeData.summary || '';
-        templateSelect.value = resumeData.template || 'classic';
-
-        updatePreview();
-        updateResumeAnalytics();
-    } else {
-        // Initialize with empty entries if no saved data (first time user)
-        createEducationEntry();
-        createExperienceEntry();
-    }
-}
-
-function exportJson() {
-    const dataStr = JSON.stringify(resumeData, null, 2);
-    const blob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'resume_data.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    showMessageBox('Resume data exported successfully!');
-}
-
-function importJson(event) {
-    const file = event.target.files[0];
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const importedData = JSON.parse(e.target.result);
-                // Validate imported data structure if necessary
-                resumeData = { ...resumeData, ...importedData }; // Merge or overwrite
-                updateResumeData(); // This will save to Firestore if logged in, else localStorage
-                loadResumeData(); // Re-populate form and preview
-                showMessageBox('Resume data imported successfully!');
-            } catch (error) {
-                console.error('Error parsing JSON:', error);
-                showMessageBox('Failed to import JSON. Please ensure it\'s a valid JSON file.');
-            }
-        };
-        reader.readAsText(file);
-    }
-}
-
-// --- Dynamic Preview Generation ---
-function updatePreview() {
-    const { personal, education, experience, skills, summary, template } = resumeData;
-    let html = '';
-
-    // Apply template-specific classes to the preview content div
-    resumePreviewContent.className = 'p-5'; // Reset class
-    resumePreviewContent.classList.add(`template-${template}`);
-
-    if (template === 'modern') {
-        html += `
-            <div class="header">
-                <h1 class="text-white">${personal.name || 'Your Name'}</h1>
-                <p>${personal.email || ''} | ${personal.phone || ''} | ${personal.linkedin ? `<a href="${personal.linkedin}" target="_blank" class="text-white underline">${personal.linkedin.replace(/(^\w+:|^)\/\//, '')}</a>` : ''} | ${personal.address || ''}</p>
-            </div>
-        `;
-    } else if (template === 'elegant') {
-        html += `
-            <div class="header">
-                <h1 class="text-gray-900">${personal.name || 'Your Name'}</h1>
-                <p class="text-gray-700">${personal.email || ''} | ${personal.phone || ''} | ${personal.linkedin ? `<a href="${personal.linkedin}" target="_blank" class="text-primary underline">${personal.linkedin.replace(/(^\w+:|^)\/\//, '')}</a>` : ''} | ${personal.address || ''}</p>
-            </div>
-        `;
-    } else if (template === 'creative') {
-        html += `
-            <div class="header">
-                <h1 class="text-white">${personal.name || 'Your Name'}</h1>
-                <p>${personal.email || ''} | ${personal.phone || ''} | ${personal.linkedin ? `<a href="${personal.linkedin}" target="_blank" class="text-white underline">${personal.linkedin.replace(/(^\w+:|^)\/\//, '')}</a>` : ''} | ${personal.address || ''}</p>
-            </div>
-            <div class="main-content">
-        `;
-    }
-    else { // Classic template
-        html += `
-            <h1 class="text-2xl font-bold text-primary mb-1">${personal.name || 'Your Name'}</h1>
-            <p class="text-sm text-gray-700 mb-4">${personal.email || ''} | ${personal.phone || ''} | ${personal.linkedin ? `<a href="${personal.linkedin}" target="_blank" class="text-primary underline">${personal.linkedin.replace(/(^\w+:|^)\/\//, '')}</a>` : ''} | ${personal.address || ''}</p>
-        `;
-    }
-
-    if (summary) {
-        html += `
-            <h2 class="section-title">Summary</h2>
-            <p>${summary}</p>
-        `;
-    }
-
-    if (experience.length > 0 && experience[0].title) { // Check if at least one experience entry has a title
-        html += `<h2 class="section-title">Experience</h2>`;
-        experience.forEach(exp => {
-            if (exp.title) {
-                html += `
-                    <div class="mb-4">
-                        <div class="flex-between">
-                            <h3 class="text-lg font-semibold">${exp.title || ''}</h3>
-                            <span class="text-sm text-gray-600">${exp.startDate || ''} - ${exp.endDate || ''}</span>
-                        </div>
-                        <p class="text-md font-medium text-gray-700">${exp.company || ''}, ${exp.location || ''}</p>
-                        <ul class="list-disc ml-5 text-sm mt-1">
-                            ${exp.description ? exp.description.split('\n').map(line => line.trim() ? `<li>${line.trim()}</li>` : '').join('') : ''}
-                        </ul>
-                    </div>
-                `;
-            }
-        });
-    }
-
-    if (education.length > 0 && education[0].degree) { // Check if at least one education entry has a degree
-        html += `<h2 class="section-title">Education</h2>`;
-        education.forEach(edu => {
-            if (edu.degree) {
-                html += `
-                    <div class="mb-4">
-                        <div class="flex-between">
-                            <h3 class="text-lg font-semibold">${edu.degree || ''} in ${edu.major || ''}</h3>
-                            <span class="text-sm text-gray-600">${edu.startDate || ''} - ${edu.endDate || ''}</span>
-                        </div>
-                        <p class="text-md font-medium text-gray-700">${edu.university || ''}, ${edu.location || ''}</p>
-                    </div>
-                `;
-            }
-        });
-    }
-
-    if (skills) {
-        html += `
-            <h2 class="section-title">Skills</h2>
-            <p>${skills}</p>
-        `;
-    }
-
-    if (template === 'creative') {
-        html += `</div>`; // Close main-content div for creative template
-    }
-
-
-    if (!personal.name && !summary && education.length === 0 && experience.length === 0 && !skills) {
-        html = '<p class="text-center text-gray-500">Your resume preview will appear here as you fill out the form.</p>';
-    }
-
-    resumePreviewContent.innerHTML = html;
-}
-
-// --- PDF Export ---
-function downloadPdf() {
-    showMessageBox('Generating PDF... Please wait.');
-    const element = resumePreviewContent; // The element to convert to PDF
-    const pdfFileName = `${resumeData.personal.name || 'Resume'}_${Date.now()}.pdf`;
-
-    // Temporarily set background to white for accurate PDF rendering
-    const originalBg = element.style.backgroundColor;
-    element.style.backgroundColor = 'white';
-
-    html2canvas(element, {
-        scale: 2, // Increase scale for better quality
-        useCORS: true, // If you have external images/fonts, enable CORS
-        windowWidth: element.scrollWidth,
-        windowHeight: element.scrollHeight,
-    }).then(canvas => {
-        const imgData = canvas.toDataURL('image/png');
-        const imgWidth = 210; // A4 width in mm
-        const pageHeight = 297; // A4 height in mm
-        const imgHeight = canvas.height * imgWidth / canvas.width;
-        let heightLeft = imgHeight;
-
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        let position = 0;
-
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-
-        while (heightLeft >= 0) {
-            position = heightLeft - imgHeight;
-            pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-            heightLeft -= pageHeight;
-        }
-
-        pdf.save(pdfFileName);
-        hideMessageBox(); // Hide message box after PDF is generated
-        // Restore original background
-        element.style.backgroundColor = originalBg;
-    }).catch(error => {
-        console.error('Error generating PDF:', error);
-        showMessageBox('Failed to generate PDF. Please try again.');
-        element.style.backgroundColor = originalBg; // Restore background on error
-    });
-}
-
-// --- AI-Powered Suggestions (for Summary) ---
-async function getAISuggestion() {
-    const currentSummary = summaryTextarea.value.trim();
-    const name = document.getElementById('name').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const skills = document.getElementById('skills').value.trim();
-    const experienceDetails = resumeData.experience.map(exp => `${exp.title} at ${exp.company} (${exp.startDate} - ${exp.endDate})`).join(', ');
-
-    if (!name && !skills && !experienceDetails) {
-        showMessageBox("Please fill in your name, skills, and some experience details to get a better AI summary suggestion.");
-        return;
-    }
-
-    aiLoadingSpinner.classList.remove('hidden');
-    aiSuggestSummaryBtn.disabled = true;
-
-    const prompt = `Generate a professional and concise resume summary for a job seeker.
-    Name: ${name}
-    Email: ${email}
-    Skills: ${skills}
-    Experience: ${experienceDetails}
-    Current Summary (if any): ${currentSummary}
-
-    Focus on achievements, key skills, and career goals. Keep it under 5 sentences.`;
-
-    let chatHistory = [];
-    chatHistory.push({ role: "user", parts: [{ text: prompt }] });
-
-    const payload = { contents: chatHistory };
-    // IMPORTANT: Replace "YOUR_GOOGLE_CLOUD_API_KEY_HERE" with your actual Google Cloud API Key (from Step 2)
-    const apiKey = "AIzaSyDYNqQUummrpb_DUMr8oiu-jkHeYOtOblM";
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
-
-    try {
-        const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-
-        if (!response.ok) {
-            const errorBody = await response.json();
-            throw new Error(`API error: ${response.status} ${response.statusText} - ${JSON.stringify(errorBody)}`);
-        }
-
-        const result = await response.json();
-
-        if (result.candidates && result.candidates.length > 0 &&
-            result.candidates[0].content && result.candidates[0].content.parts &&
-            result.candidates[0].content.parts.length > 0) {
-            const suggestedSummary = result.candidates[0].content.parts[0].text;
-            summaryTextarea.value = suggestedSummary.trim();
-            updateResumeData(); // Update data and preview with new summary
-            showMessageBox('AI summary generated successfully!');
-        } else {
-            showMessageBox('AI could not generate a summary. Please try again or provide more details.');
-            console.warn('Unexpected AI response structure:', result);
-        }
-    } catch (error) {
-        console.error('Error calling Gemini API:', error);
-        showMessageBox('Error generating AI summary. Please check your network or try again later.');
-    } finally {
-        aiLoadingSpinner.classList.add('hidden');
-        aiSuggestSummaryBtn.disabled = false;
-    }
-}
-
-// --- Real-time AI Assistant/Chatbot ---
-function showChatbot() {
-    chatbotModal.classList.add('active');
-    chatbotInputField.focus();
-}
-
-function hideChatbot() {
-    chatbotModal.classList.remove('active');
-}
-
-function addMessageToChat(message, sender) {
-    const messageDiv = document.createElement('div');
-    messageDiv.classList.add('message', sender === 'user' ? 'from-user' : 'from-ai');
-    messageDiv.textContent = message;
-    chatbotMessages.appendChild(messageDiv);
-    chatbotMessages.scrollTop = chatbotMessages.scrollHeight; // Scroll to bottom
-}
-
-async function sendMessageToAI() {
-    const userMessage = chatbotInputField.value.trim();
-    if (!userMessage) return;
-
-    addMessageToChat(userMessage, 'user');
-    chatbotInputField.value = '';
-    chatbotLoadingSpinner.classList.remove('hidden');
-    chatbotSendButton.disabled = true;
-
-    // Construct a more general prompt for the chatbot
-    const prompt = `You are an AI assistant specialized in resume building. Provide helpful and concise advice.
-    User query: "${userMessage}"
-    
-    Consider the following context from the user's resume data (if available):
-    Name: ${resumeData.personal.name || 'Not provided'}
-    Skills: ${resumeData.skills || 'Not provided'}
-    Summary: ${resumeData.summary || 'Not provided'}
-    
-    Please provide a helpful response related to resume building.`;
-
-    let chatHistory = [];
-    chatHistory.push({ role: "user", parts: [{ text: prompt }] });
-
-    const payload = { contents: chatHistory };
-    // IMPORTANT: Replace "YOUR_GOOGLE_CLOUD_API_KEY_HERE" with your actual Google Cloud API Key (from Step 2)
-    const apiKey = "AIzaSyDYNqQUummrpb_DUMr8oiu-jkHeYOtOblM";
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
-
-    try {
-        const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-
-        if (!response.ok) {
-            const errorBody = await response.json();
-            throw new Error(`API error: ${response.status} ${response.statusText} - ${JSON.stringify(errorBody)}`);
-        }
-
-        const result = await response.json();
-
-        if (result.candidates && result.candidates.length > 0 &&
-            result.candidates[0].content && result.candidates[0].content.parts &&
-            result.candidates[0].content.parts.length > 0) {
-            const aiResponse = result.candidates[0].content.parts[0].text;
-            addMessageToChat(aiResponse, 'ai');
-        } else {
-            addMessageToChat('Sorry, I could not process that request. Please try again.', 'ai');
-            console.warn('Unexpected AI response structure:', result);
-        }
-    } catch (error) {
-        console.error('Error calling Gemini API for chatbot:', error);
-        addMessageToChat('There was an error connecting to the AI. Please try again later.', 'ai');
-    } finally {
-        chatbotLoadingSpinner.classList.add('hidden');
-        chatbotSendButton.disabled = false;
-    }
-}
-
-// --- Resume Analytics & Score ---
-function updateResumeAnalytics() {
-    let filledFields = 0;
-    let totalFields = 0;
-
-    // Personal details
-    for (const key in resumeData.personal) {
-        totalFields++;
-        if (resumeData.personal[key]) filledFields++;
     }
 
     // Education
-    totalFields += 3; // At least one education entry is expected to count towards score
-    if (resumeData.education.length > 0) {
-        let validEduEntries = 0;
-        resumeData.education.forEach(edu => {
-            if (edu.degree && edu.university) {
-                validEduEntries++;
+    document.getElementById('education-entries').innerHTML = '';
+    if (resumeData.education && resumeData.education.length > 0) {
+        resumeData.education.forEach((edu, index) => {
+            addEducationEntry();
+            const entry = document.querySelectorAll('.education-entry')[index];
+            if (entry) {
+                entry.querySelector('.education-degree').value = edu.degree || '';
+                entry.querySelector('.education-institution').value = edu.institution || '';
+                entry.querySelector('.education-start').value = edu.start || '';
+                entry.querySelector('.education-end').value = edu.end || '';
+                entry.querySelector('.education-description').value = edu.description || '';
             }
         });
-        if (validEduEntries > 0) filledFields += 3;
     }
 
     // Experience
-    totalFields += 3; // At least one experience entry is expected to count towards score
-    if (resumeData.experience.length > 0) {
-        let validExpEntries = 0;
-        resumeData.experience.forEach(exp => {
-            if (exp.title && exp.company) {
-                validExpEntries++;
+    document.getElementById('experience-entries').innerHTML = '';
+    if (resumeData.experience && resumeData.experience.length > 0) {
+        resumeData.experience.forEach((exp, index) => {
+            addExperienceEntry();
+            const entry = document.querySelectorAll('.experience-entry')[index];
+            if (entry) {
+                entry.querySelector('.experience-title').value = exp.title || '';
+                entry.querySelector('.experience-company').value = exp.company || '';
+                entry.querySelector('.experience-start').value = exp.start || '';
+                entry.querySelector('.experience-end').value = exp.end || '';
+                entry.querySelector('.experience-description').value = exp.description || '';
             }
         });
-        if (validExpEntries > 0) filledFields += 3;
     }
 
-    // Skills
-    totalFields++;
-    if (resumeData.skills.trim()) filledFields++;
+    // Skills and Summary
+    document.getElementById('skills').value = resumeData.skills || '';
+    document.getElementById('summary').value = resumeData.summary || '';
 
-    // Summary
-    totalFields++;
-    if (resumeData.summary.trim()) filledFields++;
+    updatePreview();
+}
 
-    const completeness = totalFields > 0 ? Math.round((filledFields / totalFields) * 100) : 0;
-    completenessScore.textContent = `${completeness}%`;
-
-    // Keyword density (very basic example)
-    const keywords = ['leadership', 'management', 'project', 'communication', 'analysis', 'development', 'sales', 'marketing', 'customer service'];
-    let foundKeywords = 0;
-    const allText = (resumeData.summary + ' ' + resumeData.skills + ' ' +
-                    resumeData.experience.map(exp => exp.description).join(' ')).toLowerCase();
-    keywords.forEach(keyword => {
-        if (allText.includes(keyword)) {
-            foundKeywords++;
+// ============================================
+// FIREBASE AUTHENTICATION
+// ============================================
+function initializeAuth() {
+    window.firebase.onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        if (user) {
+            // User is signed in
+            document.getElementById('user-display').textContent = user.email;
+            document.getElementById('user-display').classList.remove('hidden');
+            document.getElementById('auth-button').classList.add('hidden');
+            document.getElementById('logout-button').classList.remove('hidden');
+            
+            // Load user's resume data from Firestore
+            loadFromFirestore();
+        } else {
+            // User is signed out
+            document.getElementById('user-display').classList.add('hidden');
+            document.getElementById('auth-button').classList.remove('hidden');
+            document.getElementById('logout-button').classList.add('hidden');
         }
     });
-    const keywordScore = foundKeywords / keywords.length;
-    if (keywordScore > 0.6) {
-        keywordDensity.textContent = 'High';
-        keywordDensity.classList.remove('text-red-500', 'text-yellow-500');
-        keywordDensity.classList.add('text-green-500');
-    } else if (keywordScore > 0.3) {
-        keywordDensity.textContent = 'Medium';
-        keywordDensity.classList.remove('text-red-500', 'text-green-500');
-        keywordDensity.classList.add('text-yellow-500');
-    } else {
-        keywordDensity.textContent = 'Low';
-        keywordDensity.classList.remove('text-green-500', 'text-yellow-500');
-        keywordDensity.classList.add('text-red-500');
-    }
-
-    // Overall Score
-    let overall = 'Poor';
-    if (completeness > 80 && keywordScore > 0.5) {
-        overall = 'Excellent';
-        overallScore.classList.remove('text-red-500', 'text-yellow-500', 'text-orange-500');
-        overallScore.classList.add('text-green-500');
-    } else if (completeness > 60 && keywordScore > 0.3) {
-        overall = 'Good';
-        overallScore.classList.remove('text-red-500', 'text-green-500', 'text-orange-500');
-        overallScore.classList.add('text-yellow-500');
-    } else if (completeness > 40) {
-        overall = 'Fair';
-        overallScore.classList.remove('text-red-500', 'text-green-500', 'text-yellow-500');
-        overallScore.classList.add('text-orange-500');
-    } else {
-        overallScore.classList.remove('text-green-500', 'text-yellow-500');
-        overallScore.classList.add('text-red-500');
-    }
-    overallScore.textContent = overall;
 }
 
-// --- Interactive Tutorial System ---
-const tutorialSteps = [
-    { title: "Welcome to Resume Builder!", text: "Let's get started. This tool helps you create a professional resume in a few easy steps." },
-    { title: "Personal Details", text: "Start by filling in your basic contact information. This is crucial for recruiters to reach you." },
-    { title: "Education & Experience", text: "Add your academic background and work history. Be sure to highlight your achievements!" },
-    { title: "Skills & Summary", text: "List your key skills and craft a compelling professional summary. Don't forget to try the AI suggestion!" },
-    { title: "Preview & Export", text: "See your resume come to life in the live preview. Choose a template and download your PDF when ready!" },
-    { title: "Theme Customization", text: "You can change the look and feel of the app and your resume using the theme toggle and color palette in the header." },
-    { title: "Autosave & Import/Export", text: "Your data is automatically saved! You can also import or export your resume data as a JSON file for backup." },
-    { title: "AI Assistant", text: "Need help? Click the animated character at the bottom right to chat with our AI assistant for resume tips!" },
-    { title: "Premium Features", text: "Check out our premium features section on the landing page for advanced tools and benefits." },
-    { title: "Account Management", text: "Login or Sign up to save your progress across sessions and devices." },
-    { title: "You're All Set!", text: "You're now ready to build an amazing resume. Good luck with your job search!" }
-];
-
-function showTutorialStep(stepIndex) {
-    if (stepIndex < tutorialSteps.length) {
-        tutorialTitle.textContent = tutorialSteps[stepIndex].title;
-        tutorialText.textContent = tutorialSteps[stepIndex].text;
-        tutorialNextButton.textContent = (stepIndex === tutorialSteps.length - 1) ? "Got It!" : "Next";
-        tutorialOverlay.classList.add('active');
-        tutorialStep = stepIndex;
-    } else {
-        hideTutorial();
-    }
-}
-
-function hideTutorial() {
-    tutorialOverlay.classList.remove('active');
-    localStorage.setItem('hasSeenTutorial', 'true');
-}
-
-// --- Login/Signup Functionality (Firebase Integrated) ---
-function showAuthModal(formType = 'login') {
-    authModal.classList.add('active');
-    if (formType === 'login') {
-        loginForm.classList.remove('hidden');
-        signupForm.classList.add('hidden');
-        authTitle.textContent = 'Login';
-        document.getElementById('login-email').focus();
-    } else {
-        loginForm.classList.add('hidden');
-        signupForm.classList.remove('hidden');
-        authTitle.textContent = 'Sign Up';
-        document.getElementById('signup-email').focus();
-    }
+function showAuthModal() {
+    document.getElementById('auth-modal').classList.remove('hidden');
 }
 
 function hideAuthModal() {
-    authModal.classList.remove('active');
-    // Clear form fields
-    loginForm.reset();
-    signupForm.reset();
+    document.getElementById('auth-modal').classList.add('hidden');
 }
 
-function updateAuthUI(user) {
-    if (user) {
-        userDisplay.textContent = `Welcome, ${user.email || 'User'}`;
-        userDisplay.classList.remove('hidden');
-        authButton.classList.add('hidden');
-        logoutButton.classList.remove('hidden');
-    } else {
-        userDisplay.classList.add('hidden');
-        authButton.classList.remove('hidden');
-        logoutButton.classList.add('hidden');
-    }
+function showLoginForm() {
+    document.getElementById('login-form').classList.remove('hidden');
+    document.getElementById('signup-form').classList.add('hidden');
+    document.getElementById('auth-title').textContent = 'Login';
 }
 
-async function handleLogin(event) {
-    event.preventDefault();
-    console.log("Attempting login...");
-    console.log("Auth object at start of handleLogin:", auth); // Debug log
+function showSignupForm() {
+    document.getElementById('login-form').classList.add('hidden');
+    document.getElementById('signup-form').classList.remove('hidden');
+    document.getElementById('auth-title').textContent = 'Sign Up';
+}
 
-    if (!auth) {
-        showMessageBox('Firebase authentication is not ready. Please wait a moment and try again.');
-        console.error("Firebase auth object is null or undefined in handleLogin.");
-        return;
-    }
-
+async function handleLogin(e) {
+    e.preventDefault();
     const email = document.getElementById('login-email').value;
     const password = document.getElementById('login-password').value;
 
-    if (!email || !password) {
-        showMessageBox('Please enter both email and password.');
-        return;
-    }
-
     try {
-        const userCredential = await firebase.signInWithEmailAndPassword(auth, email, password);
-        console.log("Login successful:", userCredential.user.uid); // Debug log
+        await window.firebase.signInWithEmailAndPassword(auth, email, password);
         hideAuthModal();
-        showMessageBox(`Logged in as ${email}!`);
+        showMessage('Successfully logged in!');
     } catch (error) {
-        console.error("Login error:", error.code, error.message); // Debug log
-        let errorMessage = "Login failed. Please check your credentials.";
-        if (error.code === 'auth/user-not-found') {
-            errorMessage = "No user found with this email. Please sign up.";
-        } else if (error.code === 'auth/wrong-password') {
-            errorMessage = "Incorrect password.";
-        } else if (error.code === 'auth/invalid-email') {
-            errorMessage = "Invalid email format.";
-        } else if (error.code === 'auth/network-request-failed') {
-            errorMessage = "Network error. Please check your internet connection.";
-        }
-        showMessageBox(errorMessage);
+        showMessage('Login failed: ' + error.message);
     }
 }
 
-async function handleSignup(event) {
-    event.preventDefault();
-    console.log("Attempting signup...");
-    console.log("Auth object at start of handleSignup:", auth); // Debug log
-
-    if (!auth) {
-        showMessageBox('Firebase authentication is not ready. Please wait a moment and try again.');
-        console.error("Firebase auth object is null or undefined in handleSignup.");
-        return;
-    }
-
+async function handleSignup(e) {
+    e.preventDefault();
     const email = document.getElementById('signup-email').value;
     const password = document.getElementById('signup-password').value;
     const confirmPassword = document.getElementById('signup-confirm-password').value;
 
-    if (!email || !password || !confirmPassword) {
-        showMessageBox('Please fill in all fields.');
-        return;
-    }
     if (password !== confirmPassword) {
-        showMessageBox('Passwords do not match.');
-        return;
-    }
-    if (password.length < 6) {
-        showMessageBox('Password must be at least 6 characters long.');
+        showMessage('Passwords do not match!');
         return;
     }
 
     try {
-        const userCredential = await firebase.createUserWithEmailAndPassword(auth, email, password);
-        console.log("Signup successful:", userCredential.user.uid); // Debug log
-        showMessageBox('Account created successfully! Please login.');
-        showAuthModal('login'); // Switch to login form
+        await window.firebase.createUserWithEmailAndPassword(auth, email, password);
+        hideAuthModal();
+        showMessage('Account created successfully!');
     } catch (error) {
-        console.error("Signup error:", error.code, error.message); // Debug log
-        let errorMessage = "Signup failed. Please try again.";
-        if (error.code === 'auth/email-already-in-use') {
-            errorMessage = "This email is already in use.";
-        } else if (error.code === 'auth/invalid-email') {
-            errorMessage = "Invalid email format.";
-        } else if (error.code === 'auth/weak-password') {
-            errorMessage = "Password is too weak. Please use a stronger password.";
-        } else if (error.code === 'auth/network-request-failed') {
-            errorMessage = "Network error. Please check your internet connection.";
-        }
-        showMessageBox(errorMessage);
+        showMessage('Signup failed: ' + error.message);
     }
 }
 
 async function handleLogout() {
     try {
-        await firebase.signOut(auth);
-        showMessageBox('Logged out successfully.');
-        // Clear local data or reset to default if not authenticated
-        resumeData = {
-            personal: { name: '', email: '', phone: '', linkedin: '', address: '' },
-            education: [],
-            experience: [],
-            skills: '',
-            summary: '',
-            template: 'classic'
-        };
-        localStorage.removeItem('resumeData'); // Clear local storage too
-        loadResumeData(); // Reload with empty/default data
+        await window.firebase.signOut(auth);
+        showMessage('Successfully logged out!');
     } catch (error) {
-        console.error("Logout error:", error);
-        showMessageBox("Error logging out. Please try again.");
+        showMessage('Logout failed: ' + error.message);
     }
 }
 
-// --- Firebase Initialization and Auth State Listener ---
-window.addEventListener('load', async () => {
-    // Initialize Firebase
-    // IMPORTANT: The firebaseConfig object is now correctly defined globally at the top of the script.
-    animateNumbers();
-    // Check if firebaseConfig.apiKey is still the placeholder string.
-    // This condition now correctly checks if the API key needs to be updated by the user.
-    if (!firebaseConfig.apiKey || firebaseConfig.apiKey === "AIzaSyDKxl87_qmUKSgl4xKPAyAqMZ2no8qbSpU") { // This line now correctly checks against the placeholder
-        console.error("Firebase config is not set. Please update script.js with your Firebase project details.");
-        isAuthReady = true; // Allow local storage fallback
-        loadResumeData(); // Load data from local storage immediately
+async function saveToFirestore() {
+    if (!currentUser || !db) return;
+
+    try {
+        const userDoc = window.firebase.doc(db, 'resumes', currentUser.uid);
+        await window.firebase.setDoc(userDoc, {
+            resumeData: resumeData,
+            lastUpdated: new Date().toISOString()
+        });
+        console.log('Data saved to Firestore');
+    } catch (error) {
+        console.error('Error saving to Firestore:', error);
+    }
+}
+
+async function loadFromFirestore() {
+    if (!currentUser || !db) return;
+
+    try {
+        const userDoc = window.firebase.doc(db, 'resumes', currentUser.uid);
+        const docSnap = await window.firebase.getDoc(userDoc);
+
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            resumeData = data.resumeData;
+            loadFormData();
+            showMessage('Your resume data has been loaded!');
+        }
+    } catch (error) {
+        console.error('Error loading from Firestore:', error);
+    }
+}
+
+// ============================================
+// RESUME PREVIEW
+// ============================================
+function updatePreview() {
+    saveFormData();
+    const template = document.getElementById('template-select')?.value || 'classic';
+    const previewContent = document.getElementById('resume-preview-content');
+    
+    if (!previewContent) return;
+
+    let html = '';
+
+    switch (template) {
+        case 'modern':
+            html = generateModernTemplate();
+            break;
+        case 'elegant':
+            html = generateElegantTemplate();
+            break;
+        case 'creative':
+            html = generateCreativeTemplate();
+            break;
+        default:
+            html = generateClassicTemplate();
+    }
+
+    previewContent.innerHTML = html;
+}
+
+function generateClassicTemplate() {
+    const { personal, education, experience, skills, summary } = resumeData;
+    
+    let html = '<div class="classic-template">';
+    
+    // Header
+    if (personal.name) {
+        html += `
+            <div class="text-center mb-6 pb-4 border-b-2 border-gray-800">
+                <h1 class="text-3xl font-bold mb-2">${escapeHtml(personal.name)}</h1>
+                <div class="text-sm space-x-3">
+                    ${personal.email ? `<span>${escapeHtml(personal.email)}</span>` : ''}
+                    ${personal.phone ? `<span>| ${escapeHtml(personal.phone)}</span>` : ''}
+                    ${personal.address ? `<span>| ${escapeHtml(personal.address)}</span>` : ''}
+                </div>
+                ${personal.linkedin ? `<div class="text-sm mt-1"><a href="${escapeHtml(personal.linkedin)}" class="text-blue-600">${escapeHtml(personal.linkedin)}</a></div>` : ''}
+            </div>
+        `;
+    }
+    
+    // Summary
+    if (summary) {
+        html += `
+            <div class="mb-5">
+                <h2 class="text-xl font-bold mb-2 border-b border-gray-300">PROFESSIONAL SUMMARY</h2>
+                <p class="text-sm leading-relaxed">${escapeHtml(summary)}</p>
+            </div>
+        `;
+    }
+    
+    // Experience
+    if (experience.length > 0) {
+        html += `<div class="mb-5">
+            <h2 class="text-xl font-bold mb-2 border-b border-gray-300">WORK EXPERIENCE</h2>`;
+        
+        experience.forEach(exp => {
+            if (exp.title || exp.company) {
+                html += `
+                    <div class="mb-3">
+                        <div class="flex justify-between items-baseline">
+                            <h3 class="font-bold text-base">${escapeHtml(exp.title)}</h3>
+                            <span class="text-sm text-gray-600">${formatDate(exp.start)} - ${formatDate(exp.end)}</span>
+                        </div>
+                        <div class="text-sm italic text-gray-700 mb-1">${escapeHtml(exp.company)}</div>
+                        ${exp.description ? `<p class="text-sm leading-relaxed">${escapeHtml(exp.description)}</p>` : ''}
+                    </div>
+                `;
+            }
+        });
+        
+        html += '</div>';
+    }
+    
+    // Education
+    if (education.length > 0) {
+        html += `<div class="mb-5">
+            <h2 class="text-xl font-bold mb-2 border-b border-gray-300">EDUCATION</h2>`;
+        
+        education.forEach(edu => {
+            if (edu.degree || edu.institution) {
+                html += `
+                    <div class="mb-3">
+                        <div class="flex justify-between items-baseline">
+                            <h3 class="font-bold text-base">${escapeHtml(edu.degree)}</h3>
+                            <span class="text-sm text-gray-600">${formatDate(edu.start)} - ${formatDate(edu.end)}</span>
+                        </div>
+                        <div class="text-sm italic text-gray-700 mb-1">${escapeHtml(edu.institution)}</div>
+                        ${edu.description ? `<p class="text-sm">${escapeHtml(edu.description)}</p>` : ''}
+                    </div>
+                `;
+            }
+        });
+        
+        html += '</div>';
+    }
+    
+    // Skills
+    if (skills) {
+        const skillList = skills.split(',').map(s => s.trim()).filter(s => s);
+        if (skillList.length > 0) {
+            html += `
+                <div class="mb-5">
+                    <h2 class="text-xl font-bold mb-2 border-b border-gray-300">SKILLS</h2>
+                    <div class="flex flex-wrap gap-2">
+                        ${skillList.map(skill => `<span class="text-sm bg-gray-200 px-2 py-1 rounded">${escapeHtml(skill)}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+        }
+    }
+    
+    html += '</div>';
+    return html;
+}
+
+function generateModernTemplate() {
+    const { personal, education, experience, skills, summary } = resumeData;
+    
+    let html = '<div class="modern-template">';
+    
+    // Header with color accent
+    if (personal.name) {
+        html += `
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-6 mb-6 rounded-lg">
+                <h1 class="text-4xl font-bold mb-2">${escapeHtml(personal.name)}</h1>
+                <div class="text-sm opacity-90">
+                    ${personal.email ? `<span class="mr-3"><i class="fas fa-envelope mr-1"></i>${escapeHtml(personal.email)}</span>` : ''}
+                    ${personal.phone ? `<span class="mr-3"><i class="fas fa-phone mr-1"></i>${escapeHtml(personal.phone)}</span>` : ''}
+                    ${personal.linkedin ? `<span><i class="fab fa-linkedin mr-1"></i>${escapeHtml(personal.linkedin)}</span>` : ''}
+                </div>
+            </div>
+        `;
+    }
+    
+    // Summary
+    if (summary) {
+        html += `
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-indigo-600 mb-3 flex items-center">
+                    <i class="fas fa-user-circle mr-2"></i>About Me
+                </h2>
+                <p class="text-sm leading-relaxed text-gray-700">${escapeHtml(summary)}</p>
+            </div>
+        `;
+    }
+    
+    // Experience
+    if (experience.length > 0) {
+        html += `<div class="mb-6">
+            <h2 class="text-2xl font-bold text-indigo-600 mb-3 flex items-center">
+                <i class="fas fa-briefcase mr-2"></i>Experience
+            </h2>`;
+        
+        experience.forEach(exp => {
+            if (exp.title || exp.company) {
+                html += `
+                    <div class="mb-4 pl-4 border-l-4 border-indigo-600">
+                        <div class="flex justify-between items-baseline mb-1">
+                            <h3 class="font-bold text-lg">${escapeHtml(exp.title)}</h3>
+                            <span class="text-sm text-gray-600">${formatDate(exp.start)} - ${formatDate(exp.end)}</span>
+                        </div>
+                        <div class="text-sm font-semibold text-indigo-700 mb-2">${escapeHtml(exp.company)}</div>
+                        ${exp.description ? `<p class="text-sm leading-relaxed text-gray-700">${escapeHtml(exp.description)}</p>` : ''}
+                    </div>
+                `;
+            }
+        });
+        
+        html += '</div>';
+    }
+    
+    // Education
+    if (education.length > 0) {
+        html += `<div class="mb-6">
+            <h2 class="text-2xl font-bold text-indigo-600 mb-3 flex items-center">
+                <i class="fas fa-graduation-cap mr-2"></i>Education
+            </h2>`;
+        
+        education.forEach(edu => {
+            if (edu.degree || edu.institution) {
+                html += `
+                    <div class="mb-4 pl-4 border-l-4 border-indigo-600">
+                        <div class="flex justify-between items-baseline mb-1">
+                            <h3 class="font-bold text-lg">${escapeHtml(edu.degree)}</h3>
+                            <span class="text-sm text-gray-600">${formatDate(edu.start)} - ${formatDate(edu.end)}</span>
+                        </div>
+                        <div class="text-sm font-semibold text-indigo-700 mb-2">${escapeHtml(edu.institution)}</div>
+                        ${edu.description ? `<p class="text-sm text-gray-700">${escapeHtml(edu.description)}</p>` : ''}
+                    </div>
+                `;
+            }
+        });
+        
+        html += '</div>';
+    }
+    
+    // Skills
+    if (skills) {
+        const skillList = skills.split(',').map(s => s.trim()).filter(s => s);
+        if (skillList.length > 0) {
+            html += `
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-indigo-600 mb-3 flex items-center">
+                        <i class="fas fa-cogs mr-2"></i>Skills
+                    </h2>
+                    <div class="flex flex-wrap gap-2">
+                        ${skillList.map(skill => `<span class="text-sm bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full font-medium">${escapeHtml(skill)}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+        }
+    }
+    
+    html += '</div>';
+    return html;
+}
+
+function generateElegantTemplate() {
+    const { personal, education, experience, skills, summary } = resumeData;
+    
+    let html = '<div class="elegant-template font-serif">';
+    
+    // Header
+    if (personal.name) {
+        html += `
+            <div class="text-center mb-8 pb-6 border-b-2 border-gray-400">
+                <h1 class="text-4xl font-bold mb-3 tracking-wide">${escapeHtml(personal.name)}</h1>
+                <div class="text-sm space-x-4 text-gray-700">
+                    ${personal.email ? `<span>${escapeHtml(personal.email)}</span>` : ''}
+                    ${personal.phone ? `<span>• ${escapeHtml(personal.phone)}</span>` : ''}
+                    ${personal.address ? `<span>• ${escapeHtml(personal.address)}</span>` : ''}
+                </div>
+                ${personal.linkedin ? `<div class="text-sm mt-2 text-gray-600">${escapeHtml(personal.linkedin)}</div>` : ''}
+            </div>
+        `;
+    }
+    
+    // Summary
+    if (summary) {
+        html += `
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold mb-3 text-center text-gray-800 tracking-wide">PROFILE</h2>
+                <p class="text-sm leading-relaxed text-center text-gray-700 italic">${escapeHtml(summary)}</p>
+            </div>
+        `;
+    }
+    
+    // Experience
+    if (experience.length > 0) {
+        html += `<div class="mb-6">
+            <h2 class="text-2xl font-bold mb-4 text-center text-gray-800 tracking-wide">EXPERIENCE</h2>`;
+        
+        experience.forEach(exp => {
+            if (exp.title || exp.company) {
+                html += `
+                    <div class="mb-5">
+                        <div class="text-center mb-2">
+                            <h3 class="font-bold text-lg">${escapeHtml(exp.title)}</h3>
+                            <div class="text-sm italic text-gray-700">${escapeHtml(exp.company)}</div>
+                            <div class="text-xs text-gray-600">${formatDate(exp.start)} - ${formatDate(exp.end)}</div>
+                        </div>
+                        ${exp.description ? `<p class="text-sm leading-relaxed text-gray-700 text-center">${escapeHtml(exp.description)}</p>` : ''}
+                    </div>
+                `;
+            }
+        });
+        
+        html += '</div>';
+    }
+    
+    // Education
+    if (education.length > 0) {
+        html += `<div class="mb-6">
+            <h2 class="text-2xl font-bold mb-4 text-center text-gray-800 tracking-wide">EDUCATION</h2>`;
+        
+        education.forEach(edu => {
+            if (edu.degree || edu.institution) {
+                html += `
+                    <div class="mb-5">
+                        <div class="text-center mb-2">
+                            <h3 class="font-bold text-lg">${escapeHtml(edu.degree)}</h3>
+                            <div class="text-sm italic text-gray-700">${escapeHtml(edu.institution)}</div>
+                            <div class="text-xs text-gray-600">${formatDate(edu.start)} - ${formatDate(edu.end)}</div>
+                        </div>
+                        ${edu.description ? `<p class="text-sm text-gray-700 text-center">${escapeHtml(edu.description)}</p>` : ''}
+                    </div>
+                `;
+            }
+        });
+        
+        html += '</div>';
+    }
+    
+    // Skills
+    if (skills) {
+        const skillList = skills.split(',').map(s => s.trim()).filter(s => s);
+        if (skillList.length > 0) {
+            html += `
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold mb-4 text-center text-gray-800 tracking-wide">SKILLS</h2>
+                    <div class="text-center">
+                        ${skillList.map(skill => `<span class="text-sm text-gray-700">${escapeHtml(skill)}</span>`).join(' • ')}
+                    </div>
+                </div>
+            `;
+        }
+    }
+    
+    html += '</div>';
+    return html;
+}
+
+function generateCreativeTemplate() {
+    const { personal, education, experience, skills, summary } = resumeData;
+    
+    let html = '<div class="creative-template">';
+    
+    // Sidebar and main content layout
+    html += '<div class="flex">';
+    
+    // Left sidebar
+    html += '<div class="w-1/3 bg-gray-800 text-white p-4">';
+    
+    // Personal info
+    if (personal.name) {
+        html += `
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold mb-2">${escapeHtml(personal.name)}</h1>
+                <div class="text-xs space-y-1">
+                    ${personal.email ? `<div><i class="fas fa-envelope mr-2"></i>${escapeHtml(personal.email)}</div>` : ''}
+                    ${personal.phone ? `<div><i class="fas fa-phone mr-2"></i>${escapeHtml(personal.phone)}</div>` : ''}
+                    ${personal.address ? `<div><i class="fas fa-map-marker-alt mr-2"></i>${escapeHtml(personal.address)}</div>` : ''}
+                    ${personal.linkedin ? `<div><i class="fab fa-linkedin mr-2"></i>${escapeHtml(personal.linkedin)}</div>` : ''}
+                </div>
+            </div>
+        `;
+    }
+    
+    // Skills in sidebar
+    if (skills) {
+        const skillList = skills.split(',').map(s => s.trim()).filter(s => s);
+        if (skillList.length > 0) {
+            html += `
+                <div class="mb-6">
+                    <h2 class="text-lg font-bold mb-3 border-b border-gray-600 pb-2">SKILLS</h2>
+                    <div class="space-y-1">
+                        ${skillList.map(skill => `<div class="text-xs">• ${escapeHtml(skill)}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+        }
+    }
+    
+    html += '</div>'; // End sidebar
+    
+    // Right main content
+    html += '<div class="w-2/3 p-4">';
+    
+    // Summary
+    if (summary) {
+        html += `
+            <div class="mb-6">
+                <h2 class="text-xl font-bold mb-2 text-gray-800">ABOUT</h2>
+                <p class="text-sm leading-relaxed text-gray-700">${escapeHtml(summary)}</p>
+            </div>
+        `;
+    }
+    
+    // Experience
+    if (experience.length > 0) {
+        html += `<div class="mb-6">
+            <h2 class="text-xl font-bold mb-3 text-gray-800">EXPERIENCE</h2>`;
+        
+        experience.forEach(exp => {
+            if (exp.title || exp.company) {
+                html += `
+                    <div class="mb-4">
+                        <h3 class="font-bold text-base">${escapeHtml(exp.title)}</h3>
+                        <div class="text-sm text-gray-600 mb-1">${escapeHtml(exp.company)} | ${formatDate(exp.start)} - ${formatDate(exp.end)}</div>
+                        ${exp.description ? `<p class="text-sm leading-relaxed text-gray-700">${escapeHtml(exp.description)}</p>` : ''}
+                    </div>
+                `;
+            }
+        });
+        
+        html += '</div>';
+    }
+    
+    // Education
+    if (education.length > 0) {
+        html += `<div class="mb-6">
+            <h2 class="text-xl font-bold mb-3 text-gray-800">EDUCATION</h2>`;
+        
+        education.forEach(edu => {
+            if (edu.degree || edu.institution) {
+                html += `
+                    <div class="mb-4">
+                        <h3 class="font-bold text-base">${escapeHtml(edu.degree)}</h3>
+                        <div class="text-sm text-gray-600 mb-1">${escapeHtml(edu.institution)} | ${formatDate(edu.start)} - ${formatDate(edu.end)}</div>
+                        ${edu.description ? `<p class="text-sm text-gray-700">${escapeHtml(edu.description)}</p>` : ''}
+                    </div>
+                `;
+            }
+        });
+        
+        html += '</div>';
+    }
+    
+    html += '</div>'; // End main content
+    html += '</div>'; // End flex container
+    html += '</div>'; // End template
+    
+    return html;
+}
+
+// ============================================
+// PDF EXPORT
+// ============================================
+async function downloadPDF() {
+    const { jsPDF } = window.jspdf;
+    
+    if (!jsPDF) {
+        showMessage('PDF library not loaded. Please refresh the page.');
         return;
     }
 
-    firebaseApp = firebase.initializeApp(firebaseConfig);
-    auth = firebase.getAuth(firebaseApp);
-    db = firebase.getFirestore(firebaseApp);
-    console.log("Firebase auth and firestore initialized!"); // Debug log
-
-    // Sign in anonymously if no custom token, or use custom token
-    // __initial_auth_token is provided by the Canvas environment. For local run, it's null.
-    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+    const previewElement = document.getElementById('resume-preview');
+    
     try {
-        if (initialAuthToken) {
-            await firebase.signInWithCustomToken(auth, initialAuthToken);
-            console.log("Signed in with custom token.");
-        } else {
-            // If running locally without Canvas, this signs in anonymously.
-            // This is useful for initial setup and testing.
-            await firebase.signInAnonymously(auth);
-            console.log("Signed in anonymously.");
-        }
+        showMessage('Generating PDF... Please wait.');
+        
+        const canvas = await html2canvas(previewElement, {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            backgroundColor: '#ffffff'
+        });
+        
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        
+        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+        
+        const fileName = resumeData.personal.name 
+            ? `${resumeData.personal.name.replace(/\s+/g, '_')}_Resume.pdf`
+            : 'Resume.pdf';
+        
+        pdf.save(fileName);
+        showMessage('PDF downloaded successfully!');
     } catch (error) {
-        console.error("Firebase anonymous/custom token sign-in error:", error);
-        showMessageBox("Failed to sign in to Firebase. Some features may not work.");
+        console.error('PDF generation error:', error);
+        showMessage('Failed to generate PDF. Please try again.');
     }
+}
 
-    // Listen for auth state changes
-    firebase.onAuthStateChanged(auth, (user) => {
-        isAuthReady = true; // Auth state is now known
-        if (user) {
-            currentUserId = user.uid;
-            console.log("User is logged in:", user.uid);
-            updateAuthUI(user);
-            loadResumeData(); // Load user-specific data from Firestore
-        } else {
-            currentUserId = null;
-            console.log("User is logged out.");
-            updateAuthUI(null);
-            loadResumeData(); // Load data from local storage if not logged in
+// ============================================
+// JSON IMPORT/EXPORT
+// ============================================
+function exportJSON() {
+    const dataStr = JSON.stringify(resumeData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'resume_data.json';
+    link.click();
+    URL.revokeObjectURL(url);
+    showMessage('Resume data exported successfully!');
+}
+
+function importJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        try {
+            const importedData = JSON.parse(event.target.result);
+            resumeData = importedData;
+            loadFormData();
+            updatePreview();
+            updateAnalytics();
+            showMessage('Resume data imported successfully!');
+        } catch (error) {
+            showMessage('Failed to import data. Please check the file format.');
+            console.error('Import error:', error);
+        }
+    };
+    reader.readAsText(file);
+    
+    // Reset file input
+    e.target.value = '';
+}
+
+// ============================================
+// AI SUGGESTIONS
+// ============================================
+async function generateAISummary() {
+    const button = document.getElementById('ai-suggest-summary');
+    const spinner = document.getElementById('ai-loading-spinner');
+    const summaryField = document.getElementById('summary');
+    
+    button.disabled = true;
+    spinner.classList.remove('hidden');
+    
+    // Simulate AI generation (in production, this would call an actual AI API)
+    setTimeout(() => {
+        const suggestions = [
+            `Results-driven ${resumeData.experience[0]?.title || 'professional'} with ${resumeData.experience.length} years of experience in delivering high-impact solutions. Proven track record of excellence in ${resumeData.skills.split(',')[0]?.trim() || 'key skills'} and driving organizational success through innovative approaches.`,
+            `Dynamic professional specializing in ${resumeData.skills.split(',').slice(0, 3).join(', ')}. Committed to excellence and continuous improvement with a strong background in ${resumeData.experience[0]?.company || 'leading organizations'}.`,
+            `Accomplished ${resumeData.experience[0]?.title || 'professional'} with expertise in ${resumeData.skills.split(',').slice(0, 2).join(' and ')}. Known for delivering exceptional results and building strong collaborative relationships across diverse teams.`
+        ];
+        
+        const randomSuggestion = suggestions[Math.floor(Math.random() * suggestions.length)];
+        summaryField.value = randomSuggestion;
+        
+        button.disabled = false;
+        spinner.classList.add('hidden');
+        
+        saveFormData();
+        updatePreview();
+        showMessage('AI suggestion generated! Feel free to customize it.');
+    }, 2000);
+}
+
+// ============================================
+// RESUME ANALYTICS
+// ============================================
+function updateAnalytics() {
+    // Calculate completeness
+    let completeness = 0;
+    const weights = {
+        personal: 20,
+        education: 20,
+        experience: 30,
+        skills: 15,
+        summary: 15
+    };
+    
+    // Personal details
+    if (resumeData.personal.name && resumeData.personal.email) {
+        completeness += weights.personal;
+    }
+    
+    // Education
+    if (resumeData.education.length > 0) {
+        completeness += weights.education;
+    }
+    
+    // Experience
+    if (resumeData.experience.length > 0) {
+        completeness += weights.experience;
+    }
+    
+    // Skills
+    if (resumeData.skills) {
+        completeness += weights.skills;
+    }
+    
+    // Summary
+    if (resumeData.summary) {
+        completeness += weights.summary;
+    }
+    
+    document.getElementById('completeness-score').textContent = `${completeness}%`;
+    
+    // Keyword density
+    const allText = JSON.stringify(resumeData).toLowerCase();
+    const keywords = ['experience', 'skills', 'managed', 'developed', 'led', 'achieved'];
+    const keywordCount = keywords.filter(kw => allText.includes(kw)).length;
+    
+    let density = 'Low';
+    if (keywordCount >= 4) density = 'High';
+    else if (keywordCount >= 2) density = 'Medium';
+    
+    document.getElementById('keyword-density').textContent = density;
+    
+    // Overall score
+    let score = 'Poor';
+    if (completeness >= 80 && density !== 'Low') score = 'Excellent';
+    else if (completeness >= 60) score = 'Good';
+    else if (completeness >= 40) score = 'Fair';
+    
+    document.getElementById('overall-score').textContent = score;
+}
+
+// ============================================
+// THEME MANAGEMENT
+// ============================================
+function initializeTheme() {
+    const savedTheme = 'light'; // Default theme
+    if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+    }
+    
+    // Close color palette when clicking outside
+    document.addEventListener('click', (e) => {
+        const colorPalette = document.getElementById('color-palette');
+        const themeToggle = document.getElementById('theme-toggle');
+        
+        if (colorPalette && !colorPalette.contains(e.target) && !themeToggle.contains(e.target)) {
+            if (!colorPalette.classList.contains('hidden')) {
+                colorPalette.classList.remove('scale-100', 'opacity-100');
+                colorPalette.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => {
+                    colorPalette.classList.add('hidden');
+                }, 200);
+            }
         }
     });
+}
 
-    initializeTheme();
-    showStep(currentStep); // Show the first step of the form
-    animateNumbers(); // Start landing page number animation
-
-    // Show tutorial if it's the first visit
-    if (!localStorage.getItem('hasSeenTutorial')) {
-        showTutorialStep(0);
-    }
-
-    // Show animated character after a delay
-    setTimeout(() => {
-        animatedCharacterContainer.classList.remove('hidden');
-    }, 3000); // Show after 3 seconds
-});
-
-
-messageBoxOkButton.addEventListener('click', hideMessageBox);
-messageOverlay.addEventListener('click', hideMessageBox); // Close on overlay click
-
-// Landing page buttons
-getStartedBtn.addEventListener('click', () => {
-    landingPage.classList.add('hidden');
-    resumeApp.classList.remove('hidden');
-    animatedCharacterContainer.classList.remove('hidden'); // Show character when app starts
-    // Scroll to top of resume app
-    resumeApp.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-getStartedBtnBottom.addEventListener('click', () => {
-    landingPage.classList.add('hidden');
-    resumeApp.classList.remove('hidden');
-    animatedCharacterContainer.classList.remove('hidden'); // Show character when app starts
-    // Scroll to top of resume app
-    resumeApp.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-learnMoreBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    document.getElementById('about-section').scrollIntoView({ behavior: 'smooth' });
-});
-appLogo.addEventListener('click', (e) => {
-    e.preventDefault();
-    landingPage.classList.remove('hidden');
-    resumeApp.classList.add('hidden');
-    animatedCharacterContainer.classList.add('hidden'); // Hide character on landing page
-    landingPage.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-
-
-// Theme toggle and color palette
-themeToggle.addEventListener('click', () => {
-    toggleDarkMode();
-    // Toggle visibility of color palette
-    colorPalette.classList.toggle('hidden');
-    colorPalette.classList.toggle('scale-95');
-    colorPalette.classList.toggle('opacity-0');
-    colorPalette.classList.toggle('scale-100');
-    colorPalette.classList.toggle('opacity-100');
-});
-
-// Close color palette if clicked outside
-document.addEventListener('click', (event) => {
-    if (!themeToggle.contains(event.target) && !colorPalette.contains(event.target)) {
-        colorPalette.classList.add('hidden', 'scale-95', 'opacity-0');
+function toggleTheme() {
+    const colorPalette = document.getElementById('color-palette');
+    const isHidden = colorPalette.classList.contains('hidden');
+    
+    if (isHidden) {
+        // Show color palette
+        colorPalette.classList.remove('hidden');
+        setTimeout(() => {
+            colorPalette.classList.remove('scale-95', 'opacity-0');
+            colorPalette.classList.add('scale-100', 'opacity-100');
+        }, 10);
+    } else {
+        // Hide color palette
         colorPalette.classList.remove('scale-100', 'opacity-100');
+        colorPalette.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            colorPalette.classList.add('hidden');
+        }, 200);
     }
-});
+}
 
-colorButtons.forEach(button => {
-    button.addEventListener('click', (e) => {
-        const themeName = e.target.dataset.theme;
-        applyTheme(themeName);
-        colorPalette.classList.add('hidden', 'scale-95', 'opacity-0'); // Hide palette after selection
+function changeColorTheme(theme) {
+    const themes = {
+        indigo: { 
+            primary: 'rgb(79, 70, 229)',
+            secondary: 'rgb(99, 102, 241)',
+            accent: 'rgb(165, 180, 252)'
+        },
+        blue: { 
+            primary: 'rgb(37, 99, 235)',
+            secondary: 'rgb(59, 130, 246)',
+            accent: 'rgb(147, 197, 253)'
+        },
+        green: { 
+            primary: 'rgb(5, 150, 105)',
+            secondary: 'rgb(16, 185, 129)',
+            accent: 'rgb(110, 231, 183)'
+        },
+        purple: { 
+            primary: 'rgb(124, 58, 237)',
+            secondary: 'rgb(139, 92, 246)',
+            accent: 'rgb(196, 181, 253)'
+        },
+        pink: { 
+            primary: 'rgb(219, 39, 119)',
+            secondary: 'rgb(236, 72, 153)',
+            accent: 'rgb(251, 207, 232)'
+        },
+        red: { 
+            primary: 'rgb(220, 38, 38)',
+            secondary: 'rgb(239, 68, 68)',
+            accent: 'rgb(252, 165, 165)'
+        },
+        yellow: { 
+            primary: 'rgb(217, 119, 6)',
+            secondary: 'rgb(245, 158, 11)',
+            accent: 'rgb(253, 224, 71)'
+        },
+        orange: { 
+            primary: 'rgb(234, 88, 12)',
+            secondary: 'rgb(249, 115, 22)',
+            accent: 'rgb(254, 215, 170)'
+        },
+        teal: { 
+            primary: 'rgb(13, 148, 136)',
+            secondary: 'rgb(20, 184, 166)',
+            accent: 'rgb(153, 246, 228)'
+        },
+        cyan: { 
+            primary: 'rgb(8, 145, 178)',
+            secondary: 'rgb(6, 182, 212)',
+            accent: 'rgb(165, 243, 252)'
+        }
+    };
+    
+    if (themes[theme]) {
+        // Update CSS custom properties
+        document.documentElement.style.setProperty('--color-primary', themes[theme].primary);
+        document.documentElement.style.setProperty('--color-secondary', themes[theme].secondary);
+        document.documentElement.style.setProperty('--color-accent', themes[theme].accent);
+        
+        // Update all elements with primary color classes
+        updateThemeClasses(theme);
+        
+        // Update preview
+        updatePreview();
+        
+        // Show message
+        showMessage(`Theme changed to ${theme.charAt(0).toUpperCase() + theme.slice(1)}!`);
+        
+        // Hide color palette after selection
+        const colorPalette = document.getElementById('color-palette');
         colorPalette.classList.remove('scale-100', 'opacity-100');
+        colorPalette.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            colorPalette.classList.add('hidden');
+        }, 200);
+    }
+}
+
+function updateThemeClasses(theme) {
+    // Color mapping for Tailwind classes
+    const colorMap = {
+        indigo: 'indigo',
+        blue: 'blue',
+        green: 'green',
+        purple: 'purple',
+        pink: 'pink',
+        red: 'red',
+        yellow: 'yellow',
+        orange: 'orange',
+        teal: 'teal',
+        cyan: 'cyan'
+    };
+    
+    const tailwindColor = colorMap[theme];
+    
+    // Update all primary colored elements
+    const primaryElements = document.querySelectorAll('.bg-primary, .text-primary, .border-primary, .ring-primary');
+    
+    primaryElements.forEach(el => {
+        // Remove old color classes
+        Object.values(colorMap).forEach(color => {
+            el.classList.remove(`bg-${color}-600`, `text-${color}-600`, `border-${color}-600`);
+        });
+        
+        // Add new color classes based on element's original class
+        if (el.classList.contains('bg-primary')) {
+            el.classList.add(`bg-${tailwindColor}-600`);
+        }
+        if (el.classList.contains('text-primary')) {
+            el.classList.add(`text-${tailwindColor}-600`);
+        }
+        if (el.classList.contains('border-primary')) {
+            el.classList.add(`border-${tailwindColor}-600`);
+        }
     });
-});
+}
 
-// Form navigation
-prevStepBtn.addEventListener('click', goToPrevStep);
-nextStepBtn.addEventListener('click', goToNextStep);
-
-// Dynamic form field buttons
-addEducationBtn.addEventListener('click', () => createEducationEntry());
-addExperienceBtn.addEventListener('click', () => createExperienceEntry());
-
-// Listen for changes on the entire form to trigger autosave and preview update
-resumeForm.addEventListener('input', updateResumeData);
-resumeForm.addEventListener('change', updateResumeData); // For select elements
-
-// Template selection
-templateSelect.addEventListener('change', updateResumeData);
-
-// Export/Import JSON
-exportJsonBtn.addEventListener('click', exportJson);
-importJsonInput.addEventListener('change', importJson);
-mobileImportJsonBtn.addEventListener('click', () => importJsonInput.click());
-mobileExportJsonBtn.addEventListener('click', exportJson);
-
-// Download PDF
-downloadPdfBtn.addEventListener('click', downloadPdf);
-mobileDownloadPdfBtn.addEventListener('click', downloadPdf);
-
-// AI Suggestion
-aiSuggestSummaryBtn.addEventListener('click', getAISuggestion);
-
-// Hamburger Menu
-hamburgerMenu.addEventListener('click', () => {
+// ============================================
+// MOBILE MENU
+// ============================================
+function toggleMobileMenu() {
+    const mobileNav = document.getElementById('mobile-nav');
     mobileNav.classList.toggle('hidden');
-});
+}
 
-// Mobile Nav buttons
-mobileNavButtons.forEach(button => {
-    button.addEventListener('click', (e) => {
-        const step = parseInt(e.target.dataset.step);
-        showStep(step);
-        mobileNav.classList.add('hidden'); // Hide mobile nav after selection
+// ============================================
+// TUTORIAL
+// ============================================
+let tutorialStep = 0;
+const tutorialSteps = [
+    {
+        title: 'Welcome to Resume Builder!',
+        text: "Let's get started. This tool helps you create a professional resume in a few easy steps."
+    },
+    {
+        title: 'Fill Your Information',
+        text: 'Start by entering your personal details, education, and work experience in the form on the left.'
+    },
+    {
+        title: 'Live Preview',
+        text: 'Watch your resume come to life in real-time on the right side as you type!'
+    },
+    {
+        title: 'Choose a Template',
+        text: 'Select from multiple professional templates and customize the colors to match your style.'
+    },
+    {
+        title: 'AI Assistance',
+        text: 'Use our AI assistant to get suggestions for your professional summary and more!'
+    },
+    {
+        title: 'Export Your Resume',
+        text: 'When you\'re done, download your resume as a PDF or save it as JSON for later editing.'
+    }
+];
+
+function showTutorial() {
+    document.getElementById('tutorial-overlay').classList.remove('hidden');
+    tutorialStep = 0;
+    updateTutorialContent();
+}
+
+function closeTutorial() {
+    document.getElementById('tutorial-overlay').classList.add('hidden');
+    sessionStorage.setItem('tutorialShown', 'true');
+}
+
+function nextTutorialStep() {
+    tutorialStep++;
+    if (tutorialStep >= tutorialSteps.length) {
+        closeTutorial();
+    } else {
+        updateTutorialContent();
+    }
+}
+
+function updateTutorialContent() {
+    const step = tutorialSteps[tutorialStep];
+    document.getElementById('tutorial-title').textContent = step.title;
+    document.getElementById('tutorial-text').textContent = step.text;
+    
+    const button = document.getElementById('tutorial-next-button');
+    button.textContent = tutorialStep === tutorialSteps.length - 1 ? 'Get Started' : 'Next';
+}
+
+
+
+
+
+// ============================================
+// MESSAGE BOX
+// ============================================
+function showMessage(message) {
+    const messageBox = document.getElementById('message-box');
+    const messageContent = document.getElementById('message-content');
+    const overlay = document.getElementById('message-overlay');
+    
+    messageContent.textContent = message;
+    messageBox.classList.remove('hidden');
+    overlay.classList.remove('hidden');
+    
+    setTimeout(() => {
+        messageBox.classList.add('show');
+        overlay.classList.add('show');
+    }, 10);
+}
+
+function hideMessageBox() {
+    const messageBox = document.getElementById('message-box');
+    const overlay = document.getElementById('message-overlay');
+    
+    messageBox.classList.remove('show');
+    overlay.classList.remove('show');
+    
+    setTimeout(() => {
+        messageBox.classList.add('hidden');
+        overlay.classList.add('hidden');
+    }, 300);
+}
+
+// ============================================
+// ANIMATIONS
+// ============================================
+function initializeAnimations() {
+    // Initialize AOS
+    if (typeof AOS !== 'undefined') {
+        AOS.init({
+            duration: 1000,
+            once: true,
+            offset: 100
+        });
+    }
+}
+
+function animateStatistics() {
+    const animateCounter = (element, target) => {
+        let current = 0;
+        const increment = target / 50;
+        const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+                element.textContent = target + '+';
+                clearInterval(timer);
+            } else {
+                element.textContent = Math.floor(current) + '+';
+            }
+        }, 30);
+    };
+    
+    // Animate when landing page is visible
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                animateCounter(document.getElementById('stat-resumes'), 10000);
+                animateCounter(document.getElementById('stat-users'), 5000);
+                animateCounter(document.getElementById('stat-features'), 15);
+                observer.disconnect();
+            }
+        });
     });
-});
-
-// Tutorial Event Listeners
-tutorialNextButton.addEventListener('click', () => {
-    showTutorialStep(tutorialStep + 1);
-});
-
-tutorialCloseButton.addEventListener('click', hideTutorial);
-tutorialOverlay.addEventListener('click', (e) => {
-    if (e.target === tutorialOverlay) {
-        hideTutorial();
+    
+    const statsSection = document.querySelector('.grid.grid-cols-1.md\\:grid-cols-3.gap-8.mt-16');
+    if (statsSection) {
+        observer.observe(statsSection);
     }
-});
+}
 
-// Animated character (Chatbot trigger)
-animatedCharacterContainer.addEventListener('click', showChatbot);
+// ============================================
+// UTILITY FUNCTIONS
+// ============================================
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
 
-// Chatbot event listeners
-chatbotCloseButton.addEventListener('click', hideChatbot);
-chatbotSendButton.addEventListener('click', sendMessageToAI);
-chatbotInputField.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-        sendMessageToAI();
-    }
-});
+function formatDate(dateString) {
+    if (!dateString) return 'Present';
+    const [year, month] = dateString.split('-');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[parseInt(month) - 1]} ${year}`;
+}
 
-// Auth event listeners
-authButton.addEventListener('click', () => showAuthModal('login'));
-logoutButton.addEventListener('click', handleLogout);
-authCloseButton.addEventListener('click', hideAuthModal);
-showSignupBtn.addEventListener('click', () => showAuthModal('signup'));
-showLoginBtn.addEventListener('click', () => showAuthModal('login'));
-loginForm.addEventListener('submit', handleLogin);
-signupForm.addEventListener('submit', handleSignup);
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+
+// ============================================
+// PARALLAX EFFECT
+// ============================================
+
+
+console.log('Resume Builder initialized successfully!');
